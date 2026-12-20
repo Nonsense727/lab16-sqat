@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Random;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -124,6 +126,35 @@ class TicketPricingTest {
     @DisplayName("finalPrice: бүлгийн хөнгөлөлт ба насны заагууд")
     void finalPriceGroupAndAgeBoundaries(int age, boolean weekend, int groupSize, int expected) {
         assertEquals(expected, tp.finalPrice(age, weekend, groupSize));
+    }
+
+    @ParameterizedTest(name = "finalPrice({0}, {1}, {2}) = {3}")
+    @CsvSource({
+        "17, true, 10, 5100",
+        "18, true, 10, 10200",
+        "120, true, 10, 4080",
+        "5, true, 10, 0"
+    })
+    @DisplayName("finalPrice: бүрэн хослолын заагууд")
+    void finalPriceFullCombinationBoundaries(int age, boolean weekend, int groupSize, int expected) {
+        assertEquals(expected, tp.finalPrice(age, weekend, groupSize));
+    }
+
+    @Test
+    @DisplayName("finalPrice: санамсаргүй тохиолдолд шинжүүд хадгалагдана")
+    void finalPricePropertiesHoldForRandomCases() {
+        Random random = new Random(42);
+        for (int i = 0; i < 300; i++) {
+            int age = random.nextInt(121);
+            boolean weekend = random.nextBoolean();
+            int groupSize = 1 + random.nextInt(20);
+            int price = tp.finalPrice(age, weekend, groupSize);
+            assertTrue(price >= 0, "үнэ сөрөг биш байх ёстой: " + price);
+            assertTrue(tp.finalPrice(age, weekend, 10) <= tp.finalPrice(age, weekend, 9),
+                    "бүлгийн хөнгөлөлттэй үнэ хөнгөлөлтгүйгээс ихгүй байх ёстой");
+            assertTrue(tp.finalPrice(age, true, 1) >= tp.finalPrice(age, false, 1),
+                    "weekend үнэ weekday-ээс багагүй байх ёстой");
+        }
     }
 
     @ParameterizedTest(name = "finalPrice({0}, {1}, {2}) нь exception шиднэ")
